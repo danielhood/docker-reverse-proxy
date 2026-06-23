@@ -1,0 +1,73 @@
+services:
+  traefik:
+    image: traefik:v3.3
+    container_name: traefik
+    restart: unless-stopped
+    ports:
+      - "80:80"
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock:ro
+      - ./traefik/traefik.yml:/etc/traefik/traefik.yml:ro
+      - ./traefik/dynamic:/etc/traefik/dynamic:ro
+    networks:
+      - proxy
+
+networks:
+  proxy:
+    name: proxy
+
+# -----------------------------------------------------------------------------
+# Example: HTTP service in a separate compose file
+# -----------------------------------------------------------------------------
+#
+# Traefik discovers backends via Docker labels. Each service compose file must
+# join the external `proxy` network and set labels so Traefik routes by Host.
+#
+# DNS on your LAN should resolve each hostname to the machine running Traefik
+# (e.g. deck-build.lan → 192.168.1.10). Clients hit http://<hostname>:80;
+# Traefik forwards plain HTTP to the matching container.
+#
+# --- docker-compose.yml (in your app project) ---
+#
+# services:
+#   my-app:
+#     image: your-image
+#     container_name: my-app
+#     restart: unless-stopped
+#     networks:
+#       - proxy
+#     labels:
+#       - traefik.enable=true
+#       - traefik.http.routers.my-app.rule=Host(`my-app.deck-build.lan`)
+#       - traefik.http.routers.my-app.entrypoints=web
+#       - traefik.http.services.my-app.loadbalancer.server.port=8080
+#
+# networks:
+#   proxy:
+#     external: true
+#
+# --- Path-based routing on the same hostname ---
+#
+#   labels:
+#     - traefik.enable=true
+#     - traefik.http.routers.my-api.rule=Host(`deck-build.lan`) && PathPrefix(`/api`)
+#     - traefik.http.routers.my-api.entrypoints=web
+#     - traefik.http.services.my-api.loadbalancer.server.port=8080
+#
+# --- Multiple hostnames for one service ---
+#
+#   labels:
+#     - traefik.enable=true
+#     - traefik.http.routers.my-app.rule=Host(`my-app.deck-build.lan`) || Host(`alias.deck-build.lan`)
+#     - traefik.http.routers.my-app.entrypoints=web
+#     - traefik.http.services.my-app.loadbalancer.server.port=80
+#
+# --- Strip a path prefix before forwarding (optional middleware) ---
+#
+#   labels:
+#     - traefik.enable=true
+#     - traefik.http.routers.my-app.rule=Host(`deck-build.lan`) && PathPrefix(`/my-app`)
+#     - traefik.http.routers.my-app.entrypoints=web
+#     - traefik.http.routers.my-app.middlewares=my-app-stripprefix
+#     - traefik.http.middlewares.my-app-stripprefix.stripprefix.prefixes=/my-app
+#     - traefik.http.services.my-app.loadbalancer.server.port=8080

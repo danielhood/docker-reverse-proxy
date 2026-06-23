@@ -1,8 +1,0 @@
-# Rename to dashboard.yml to enable the Traefik dashboard at http://traefik.deck-build.lan
-http:
-  routers:
-    dashboard:
-      rule: Host(`traefik.deck-build.lan`)
-      entryPoints:
-        - web
-      service: api@internal

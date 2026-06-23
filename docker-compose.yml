@@ -1,6 +1,7 @@
 services:
   traefik:
-    image: traefik:v3.3
+    # v3.3 uses Docker API 1.24; Docker Engine 28+/29+ requires >= 1.40 (see README).
+    image: traefik:v3.6.6
     container_name: traefik
     restart: unless-stopped
     ports:

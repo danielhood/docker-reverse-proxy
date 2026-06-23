@@ -62,3 +62,18 @@ networks:
 ```
 
 Only Traefik publishes port 80 to the host; backend containers stay on the internal network.
+
+## Troubleshooting
+
+### `client version 1.24 is too old` in Traefik logs
+
+Docker Engine 28+ raised the minimum API version (1.40+; Docker 29 requires 1.44). Traefik **v3.3 and older** hard-code API 1.24, so the Docker provider never discovers backends and all routes return **404**.
+
+**Fix:** use Traefik **v3.6.6+** (this repo pins `traefik:v3.6.6`), then recreate:
+
+```bash
+docker compose pull
+docker compose up -d --force-recreate
+```
+
+Verify the provider connects (no repeating docker API errors in `docker logs traefik`).
